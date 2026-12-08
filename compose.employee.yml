@@ -1,0 +1,51 @@
+services:
+  employee-db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${EMPLOYEE_DB_NAME:?Set EMPLOYEE_DB_NAME in .env.employee}
+      POSTGRES_USER: ${EMPLOYEE_DB_USER:?Set EMPLOYEE_DB_USER in .env.employee}
+      POSTGRES_PASSWORD: ${EMPLOYEE_DB_PASSWORD:?Set EMPLOYEE_DB_PASSWORD in .env.employee}
+    volumes:
+      - employee_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  employee-api:
+    build:
+      context: .
+      dockerfile: Security/Dockerfile
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql+psycopg://${EMPLOYEE_DB_USER}:${EMPLOYEE_DB_PASSWORD}@employee-db:5432/${EMPLOYEE_DB_NAME}
+      SECRET_KEY: ${SECRET_KEY:?Set SECRET_KEY in .env.employee}
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      employee-db:
+        condition: service_healthy
+
+  caddy:
+    image: caddy:2-alpine
+    profiles: ["public"]
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./Security/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - employee-api
+
+volumes:
+  employee_postgres_data:
+  caddy_data:
+  caddy_config:

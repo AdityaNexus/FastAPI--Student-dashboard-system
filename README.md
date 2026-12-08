@@ -271,6 +271,148 @@ Because `postgress-infra` contains a hyphen, direct local module execution may
 be less convenient than running the Compose image. Docker Compose is the
 recommended path.
 
+## Local employee authentication API
+
+The separate company employee/authentication API is in `Security/main1.py`.
+
+### Employee portal: frontend and backend
+
+This repository contains two FastAPI applications: the student dashboard and
+the separate employee portal. The employee portal's browser interface is
+plain HTML, CSS, and JavaScript; FastAPI and Pydantic run on the server as part
+of its backend. There is no React, Angular, or Python code running in the
+browser.
+
+| Part | Files or technology | Responsibility |
+| --- | --- | --- |
+| Browser interface | `Security/static/index.html`, `styles.css`, and `app.js` | HTML defines the page, CSS styles it, and JavaScript handles clicks/forms, sends HTTP requests, and renders API responses. |
+| Web/API backend | FastAPI in `Security/main1.py` | Matches HTTP methods and paths to Python route functions, handles authentication dependencies, and returns responses. It also serves the static portal files and provides Swagger at `/docs`. |
+| Request/response schemas | Pydantic models in `Security/main1.py` | Validates and converts API input, applies field rules, and shapes API output. FastAPI uses these models to describe request and response formats in Swagger. |
+| Database access | SQLAlchemy, PostgreSQL, and Alembic | SQLAlchemy reads and writes database rows; Alembic applies database schema migrations. Pydantic models describe API data and are not the SQLAlchemy database tables. |
+
+The browser downloads the HTML page and its CSS and JavaScript from FastAPI.
+The JavaScript runs in the browser, not in FastAPI. When a user performs an
+action, it sends an HTTP request to a URL such as `/login`,
+`/employees/me/skills`, or `/admin/employees`. FastAPI matches the request's
+HTTP method and path to a route in `Security/main1.py`; the route path is
+written in both places, and HTTP is how the browser and server communicate.
+
+A typical protected API request follows this path:
+
+```text
+Browser JavaScript
+  -> sends JSON and an access token over HTTP
+FastAPI
+  -> matches the route and validates its request with a Pydantic model
+  -> runs authentication/role dependencies
+Python route function
+  -> uses SQLAlchemy to read or update PostgreSQL
+FastAPI
+  -> serializes the result using its response model and returns JSON
+Browser JavaScript
+  -> reads the JSON and updates the page
+```
+
+For example, creating an employee sends JSON to `POST /admin/employees`.
+FastAPI validates it against `EmployeeCreate` and its nested
+`EmployeeProfileInput` Pydantic models, checks the admin dependency, then the
+route function writes the account and profile through SQLAlchemy. The
+`EmployeeProfileOut` response model shapes the returned data. Invalid input
+is rejected by FastAPI/Pydantic before the route performs its database work.
+Login is a special case: `/login` accepts OAuth2 form-encoded credentials,
+then returns a token that JavaScript includes as a bearer token in later
+protected requests.
+
+Pydantic does not draw the UI or create database tables. For example, the
+calendar control comes from an HTML `input` with `type="date"`; JavaScript
+sends the chosen value, Pydantic validates it as a Python `date`, and
+SQLAlchemy stores it in the database.
+
+Configure `DATABASE_URL` and a stable, private `SECRET_KEY` in the repository
+root `.env` before running it. Generate a key once with
+`python -c "import secrets; print(secrets.token_hex(32))"` and keep it out of
+source control. Do not generate a different key on every restart, because
+existing access tokens will stop verifying.
+
+From the repository root, start PostgreSQL, apply the schema migrations,
+create the first privileged account, and run the API:
+
+```powershell
+docker compose -f postgress-infra\compose.yml up -d db
+uv run alembic upgrade head
+uv run python -m Security.create_privileged_user
+uv run uvicorn Security.main1:app --reload
+```
+
+Open <http://127.0.0.1:8000/> for the role-aware employee portal. The FastAPI
+Swagger interface remains available at <http://127.0.0.1:8000/docs> for direct
+API testing. Administrators can create and manage employee records, employees
+can view their profile and add skills and education, and CEOs can view
+aggregate dashboard counts. The migration creates the initial tables and
+applies later schema changes; Alembic tracks the current revision and runs only
+migrations that have not already been applied.
+
+### Run the employee portal in Docker Compose
+
+The employee portal has a separate Compose file so it does not replace or
+interfere with the student app in `postgress-infra/compose.yml`. Its PostgreSQL
+container is private to the Compose network and stores data in a named volume.
+
+Create a separate environment file and fill in both secrets:
+
+```powershell
+cd C:\FastAPI
+Copy-Item .env.employee.example .env.employee
+python -c "import secrets; print(secrets.token_hex(32))"
+notepad .env.employee
+```
+
+Paste a generated random value into `EMPLOYEE_DB_PASSWORD` and generate a
+different value for `SECRET_KEY`. Keep `.env.employee` private; it is ignored
+by Git. Use hex values as shown so the database password is safe inside the
+connection URL. On a VPS, set `DOMAIN` to the domain name whose DNS points to
+that server.
+
+Build the API image, start PostgreSQL, apply the schema, and create the first
+privileged account:
+
+```powershell
+docker compose --env-file .env.employee -f compose.employee.yml build employee-api
+docker compose --env-file .env.employee -f compose.employee.yml up -d employee-db
+docker compose --env-file .env.employee -f compose.employee.yml run --rm employee-api uv run --no-sync alembic upgrade head
+docker compose --env-file .env.employee -f compose.employee.yml run --rm -it employee-api uv run --no-sync python -m Security.create_privileged_user
+docker compose --env-file .env.employee -f compose.employee.yml up -d employee-api
+```
+
+Open <http://127.0.0.1:8000/> for the portal and
+<http://127.0.0.1:8000/docs> for Swagger. The first privileged-account command
+is a one-time setup step, not a normal server startup command.
+
+To run it on a VPS with HTTPS, point your domain's DNS at the server, allow
+inbound ports 80 and 443 in its firewall, set `DOMAIN` in `.env.employee`, then
+start the public profile:
+
+```powershell
+docker compose --env-file .env.employee -f compose.employee.yml --profile public up -d --build
+```
+
+The included Caddy service obtains and renews HTTPS certificates for that
+domain. The API port is bound only to the server's loopback interface; public
+traffic should go through Caddy. This Compose setup is for a server you
+administer; a managed hosting platform can instead provide HTTPS and a managed
+PostgreSQL database.
+
+Stop the employee services while keeping the database data:
+
+```powershell
+docker compose --env-file .env.employee -f compose.employee.yml --profile public down
+```
+
+Do not add `-v` unless you intentionally want to delete the database and
+Caddy's stored certificate data. For an update that adds a database migration,
+build the image, run `alembic upgrade head` with the one-off `run` command above,
+then restart the API service.
+
 ## Troubleshooting
 
 ### The browser shows a connection error

@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#122a24">
+    <title>Thakur People</title>
+    <link rel="icon" href="/portal-assets/favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="/portal-assets/styles.css">
+  </head>
+  <body>
+    <div class="login-screen" id="loginScreen">
+      <section class="login-story">
+        <a class="brand brand-light" href="/" aria-label="Thakur People home">
+          <span class="brand-mark">T</span>
+          <span class="brand-copy">
+            <strong>THAKUR</strong>
+            <small>PEOPLE & CULTURE</small>
+          </span>
+        </a>
+        <div class="story-copy">
+          <p class="eyebrow">A better way to work together</p>
+          <h1>People are the heart of <em>every great thing.</em></h1>
+          <p class="story-description">
+            A considered home for the people, skills, and stories that move
+            Thakur forward.
+          </p>
+        </div>
+        <div class="story-footer">
+          <span class="story-orbit orbit-one"></span>
+          <span class="story-orbit orbit-two"></span>
+          <span class="story-orbit orbit-three"></span>
+          <p>One team. Many talents. A shared future.</p>
+        </div>
+      </section>
+
+      <section class="login-side">
+        <div class="login-card">
+          <div class="mobile-brand brand">
+            <span class="brand-mark">T</span>
+            <span class="brand-copy">
+              <strong>THAKUR</strong>
+              <small>PEOPLE & CULTURE</small>
+            </span>
+          </div>
+          <div class="login-heading">
+            <span class="eyebrow">EMPLOYEE PORTAL</span>
+            <h2>Welcome back.</h2>
+            <p>Sign in with your company account to continue.</p>
+          </div>
+          <form id="loginForm" class="form-stack">
+            <label class="field">
+              <span>Username</span>
+              <input name="username" autocomplete="username" required
+                     placeholder="Your company username">
+            </label>
+            <label class="field">
+              <span>Password</span>
+              <input name="password" type="password"
+                     autocomplete="current-password" required
+                     placeholder="Enter your password">
+            </label>
+            <p class="form-error" id="loginError" role="alert" hidden></p>
+            <button class="button button-primary button-wide" type="submit">
+              <span>Sign in</span>
+              <span aria-hidden="true">→</span>
+            </button>
+          </form>
+          <p class="login-note">
+            Secure access for employees and company leadership.
+          </p>
+        </div>
+        <footer class="login-footer">
+          <span>THAKUR COMPANY</span>
+          <span>PEOPLE FIRST, ALWAYS</span>
+        </footer>
+      </section>
+    </div>
+
+    <div class="portal-shell" id="portalShell" hidden>
+      <aside class="sidebar">
+        <a class="brand brand-light" href="/" aria-label="Thakur People home">
+          <span class="brand-mark">T</span>
+          <span class="brand-copy">
+            <strong>THAKUR</strong>
+            <small>PEOPLE & CULTURE</small>
+          </span>
+        </a>
+        <div class="workspace-label">WORKSPACE</div>
+        <nav class="side-nav" id="sideNav" aria-label="Main navigation"></nav>
+        <div class="sidebar-bottom">
+          <div class="sidebar-status">
+            <span class="status-pulse"></span>
+            <span>Company workspace</span>
+          </div>
+          <a class="docs-link" href="/docs" target="_blank" rel="noreferrer">
+            <span>API documentation</span>
+            <span aria-hidden="true">↗</span>
+          </a>
+        </div>
+      </aside>
+
+      <div class="main-column">
+        <header class="topbar">
+          <div class="topbar-kicker">
+            <span class="topbar-dot"></span>
+            <span id="topbarRole">PEOPLE PORTAL</span>
+          </div>
+          <div class="topbar-user">
+            <div class="user-meta">
+              <strong id="topbarName">Account</strong>
+              <span id="topbarUsername"></span>
+            </div>
+            <span class="avatar avatar-small" id="topbarAvatar">T</span>
+            <button class="button button-quiet button-logout" id="logoutButton"
+                    type="button">Sign out</button>
+          </div>
+        </header>
+        <main class="page-content" id="pageContent" tabindex="-1"></main>
+      </div>
+    </div>
+
+    <dialog class="modal" id="modal"></dialog>
+    <div class="toast-region" id="toastRegion" aria-live="polite"
+         aria-atomic="true"></div>
+    <script src="/portal-assets/app.js" defer></script>
+  </body>
+</html>
